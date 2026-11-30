@@ -41,7 +41,7 @@ export function SpeechBubble({ host, personality }: { host: HTMLElement | null; 
       const l = pickLine(personalityRef.current, "idle");
       if (l) show(l.text, l.voice, 3600);
       scheduleIdle.current();
-    }, 12000 + Math.random() * 8000);
+    }, 45000 + Math.random() * 45000);
   };
 
   // 加载台词库；订阅答题对错/升级/喂食的说话事件。
