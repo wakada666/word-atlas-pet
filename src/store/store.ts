@@ -287,11 +287,15 @@ export const store = {
     sayListeners.add(l);
     return () => sayListeners.delete(l);
   },
-  /** 让宠物说一句台词（纯内存事件，不落盘）。 */
-  say(line: { text: string; voice: string | null }) {
+  /** 让宠物说一句台词（纯内存事件，不落盘）；delayMs 可选，用于错开其它声音。 */
+  say(line: { text: string; voice: string | null }, delayMs = 0) {
     if (!line || !line.text) return;
     sayId++;
-    sayListeners.forEach((l) => l(line));
+    if (delayMs <= 0) {
+      sayListeners.forEach((l) => l(line));
+    } else {
+      window.setTimeout(() => sayListeners.forEach((l) => l(line)), delayMs);
+    }
   },
   /** 切换登录用户：先把上一个用户落盘，再载入新用户的设置与当前词库进度。 */
   setUser(username: string, datasetId: string) {
