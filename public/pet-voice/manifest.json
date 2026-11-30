@@ -1,0 +1,99 @@
+{
+ "sweet": {
+  "idle": [
+   "pet-voice/sweet/idle/0-6b80ce5b61c7.mp3",
+   "pet-voice/sweet/idle/1-078b19f8ce5c.mp3",
+   "pet-voice/sweet/idle/2-71435f9f3f8d.mp3",
+   "pet-voice/sweet/idle/3-c11e066cef4c.mp3",
+   "pet-voice/sweet/idle/4-645991c88869.mp3",
+   "pet-voice/sweet/idle/5-cab070d67a10.mp3",
+   "pet-voice/sweet/idle/6-d8f03ca32da2.mp3",
+   "pet-voice/sweet/idle/7-b4cdd2c5ce74.mp3"
+  ],
+  "correct": [
+   "pet-voice/sweet/correct/0-8659d4e9f20c.mp3",
+   "pet-voice/sweet/correct/1-e84c98a9bff4.mp3",
+   "pet-voice/sweet/correct/2-cf024aa6caf5.mp3",
+   "pet-voice/sweet/correct/3-ff615170a7f6.mp3",
+   "pet-voice/sweet/correct/4-a9cccc99e6cc.mp3",
+   "pet-voice/sweet/correct/5-e354358564fd.mp3",
+   "pet-voice/sweet/correct/6-a14a97973ea5.mp3",
+   "pet-voice/sweet/correct/7-575c6eeef3a2.mp3"
+  ],
+  "wrong": [
+   "pet-voice/sweet/wrong/0-f9611016afc7.mp3",
+   "pet-voice/sweet/wrong/1-4473bde3b735.mp3",
+   "pet-voice/sweet/wrong/2-c54f13ac72d0.mp3",
+   "pet-voice/sweet/wrong/3-8db476be165d.mp3",
+   "pet-voice/sweet/wrong/4-1c9aa5a94844.mp3",
+   "pet-voice/sweet/wrong/5-4543ce80cd46.mp3"
+  ],
+  "levelup": [
+   "pet-voice/sweet/levelup/0-52f7a5a69c69.mp3",
+   "pet-voice/sweet/levelup/1-21e0f0a2cc9c.mp3",
+   "pet-voice/sweet/levelup/2-d32d43f7d7c3.mp3"
+  ],
+  "feed": [
+   "pet-voice/sweet/feed/0-4ee66139e816.mp3",
+   "pet-voice/sweet/feed/1-2b2e7338130a.mp3"
+  ]
+ },
+ "tsundere": {
+  "idle": [
+   "pet-voice/tsundere/idle/0-5f22527fdcd0.mp3",
+   "pet-voice/tsundere/idle/1-804b02dd01f6.mp3",
+   "pet-voice/tsundere/idle/2-a1d7d9bc5817.mp3",
+   "pet-voice/tsundere/idle/3-327760971dc3.mp3",
+   "pet-voice/tsundere/idle/4-3ebc7ba4e614.mp3"
+  ],
+  "correct": [
+   "pet-voice/tsundere/correct/0-373044b7e1e3.mp3",
+   "pet-voice/tsundere/correct/1-92e59286f148.mp3",
+   "pet-voice/tsundere/correct/2-5f6789251836.mp3",
+   "pet-voice/tsundere/correct/3-56cde5dd2ed6.mp3",
+   "pet-voice/tsundere/correct/4-1a0ecbf62fb4.mp3"
+  ],
+  "wrong": [
+   "pet-voice/tsundere/wrong/0-f34a7849735d.mp3",
+   "pet-voice/tsundere/wrong/1-14ee1cc879fe.mp3",
+   "pet-voice/tsundere/wrong/2-d4e7a26c05f5.mp3",
+   "pet-voice/tsundere/wrong/3-ca564465339b.mp3"
+  ],
+  "levelup": [
+   "pet-voice/tsundere/levelup/0-1aaa7c079f24.mp3",
+   "pet-voice/tsundere/levelup/1-c48035d44c4d.mp3"
+  ],
+  "feed": [
+   "pet-voice/tsundere/feed/0-f2ec02b9da2e.mp3",
+   "pet-voice/tsundere/feed/1-a2215873271c.mp3"
+  ]
+ },
+ "mean": {
+  "idle": [
+   "pet-voice/mean/idle/0-4dab5fd0aea9.mp3",
+   "pet-voice/mean/idle/1-471d03624e4a.mp3",
+   "pet-voice/mean/idle/2-cf2518dc2f35.mp3",
+   "pet-voice/mean/idle/3-587e618e4c0d.mp3"
+  ],
+  "correct": [
+   "pet-voice/mean/correct/0-2aa3f9faeb8e.mp3",
+   "pet-voice/mean/correct/1-ac7b0400d83f.mp3",
+   "pet-voice/mean/correct/2-b516496636bc.mp3",
+   "pet-voice/mean/correct/3-c61ee53eda2f.mp3"
+  ],
+  "wrong": [
+   "pet-voice/mean/wrong/0-168f134e67e6.mp3",
+   "pet-voice/mean/wrong/1-4911974d4bd8.mp3",
+   "pet-voice/mean/wrong/2-0eb83a41d21c.mp3",
+   "pet-voice/mean/wrong/3-595ef3aeff8d.mp3"
+  ],
+  "levelup": [
+   "pet-voice/mean/levelup/0-1f89b745e09b.mp3",
+   "pet-voice/mean/levelup/1-a77014fa5e69.mp3"
+  ],
+  "feed": [
+   "pet-voice/mean/feed/0-c2de3cbb4f65.mp3",
+   "pet-voice/mean/feed/1-830d823235b8.mp3"
+  ]
+ }
+}

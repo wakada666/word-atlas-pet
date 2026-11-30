@@ -4,18 +4,31 @@ import { store } from "../store/store";
 import type { Personality } from "./engine";
 import { loadPetLines, pickLine, type LineCategory } from "./lines";
 
-/** 宠物身边的气泡：显示一句台词，几秒后淡出。挂到悬浮宠物容器上，拖拽时跟随。 */
+/** 宠物身边的气泡：显示一句台词，几秒后淡出；有预合成语音就同步朗读。 */
 export function SpeechBubble({ host, personality }: { host: HTMLElement | null; personality: Personality }) {
   const [line, setLine] = useState<string | null>(null);
   const hideTimer = useRef(0);
   const idleTimer = useRef(0);
+  const voiceAudio = useRef<HTMLAudioElement | null>(null);
   const hostRef = useRef<HTMLElement | null>(null);
   const personalityRef = useRef(personality);
   hostRef.current = host;
   personalityRef.current = personality;
 
-  const show = (text: string, ms = 3200) => {
+  const speak = (voice: string | null) => {
+    if (!voice) return;
+    try {
+      const a = new Audio(voice);
+      voiceAudio.current = a;
+      void a.play().catch(() => {});
+    } catch {
+      /* 语音播放失败不影响文字气泡 */
+    }
+  };
+
+  const show = (text: string, voice: string | null, ms = 3200) => {
     setLine(text);
+    speak(voice);
     window.clearTimeout(hideTimer.current);
     hideTimer.current = window.setTimeout(() => setLine(null), ms);
   };
@@ -23,9 +36,10 @@ export function SpeechBubble({ host, personality }: { host: HTMLElement | null; 
   // 加载台词库；订阅答题对错/升级/喂食的说话事件。
   useEffect(() => {
     void loadPetLines();
-    const off = store.onSay((l) => show(l));
+    const off = store.onSay((l) => show(l.text, l.voice));
     return () => {
       off();
+      voiceAudio.current?.pause();
       window.clearTimeout(hideTimer.current);
       window.clearTimeout(idleTimer.current);
     };
@@ -37,7 +51,7 @@ export function SpeechBubble({ host, personality }: { host: HTMLElement | null; 
       window.clearTimeout(idleTimer.current);
       idleTimer.current = window.setTimeout(() => {
         const l = pickLine(personalityRef.current, "idle");
-        if (l) show(l, 3600);
+        if (l) show(l.text, l.voice, 3600);
         schedule();
       }, 12000 + Math.random() * 8000);
     };

@@ -4,19 +4,31 @@
  * 格式见 docs/pet-lines.md。台词按性格（sweet 乖巧 / tsundere 傲娇 / mean 刻薄）
  * 分组，每个性格下再按类别（idle/correct/wrong/levelup/feed）分组成候选句数组，
  * 触发时随机挑一句，避免重复单调。
+ *
+ * 每句台词还可搭配一段预合成语音（public/pet-voice/，由 scripts/synth-lines.mjs
+ * 生成）。manifest.json 记录「性格+类别 → 音频路径」映射，pickLine 返回
+ * { text, voice }，voice 为音频相对路径（可能为 null）。
  */
 
 import type { Personality } from "./engine";
 
 export type LineCategory = "idle" | "correct" | "wrong" | "levelup" | "feed";
 
+export interface LinePick {
+  text: string;
+  /** 预合成语音的相对路径（相对 public/），没有则为 null。 */
+  voice: string | null;
+}
+
 type LineSet = Partial<Record<LineCategory, string[]>>;
 type PersonalityLines = Partial<Record<Personality, LineSet>>;
+type VoiceManifest = Partial<Record<Personality, Partial<Record<LineCategory, string[]>>>>;
 
 const CATEGORIES: LineCategory[] = ["idle", "correct", "wrong", "levelup", "feed"];
 const PERSONALITY_KEYS: Personality[] = ["sweet", "tsundere", "mean"];
 
 let lines: PersonalityLines = {};
+let voices: VoiceManifest = {};
 let loaded = false;
 let loading: Promise<void> | null = null;
 
@@ -46,14 +58,34 @@ function sanitize(v: unknown): PersonalityLines {
   return out;
 }
 
-/** 预加载台词（幂等）。加载失败时静默降级为空台词库。 */
+function sanitizeVoices(v: unknown): VoiceManifest {
+  const out: VoiceManifest = {};
+  if (!v || typeof v !== "object") return out;
+  const obj = v as Record<string, unknown>;
+  for (const p of PERSONALITY_KEYS) {
+    const set = obj[p];
+    if (!set || typeof set !== "object") continue;
+    const entry: Partial<Record<LineCategory, string[]>> = {};
+    for (const cat of CATEGORIES) {
+      const arr = (set as Record<string, unknown>)[cat];
+      if (Array.isArray(arr)) entry[cat] = arr.filter((x): x is string => typeof x === "string" && x.length > 0);
+    }
+    out[p] = entry;
+  }
+  return out;
+}
+
+/** 预加载台词与语音映射（幂等）。加载失败时静默降级。 */
 export function loadPetLines(): Promise<void> {
   if (loaded) return Promise.resolve();
   if (loading) return loading;
-  loading = fetch("pet-lines.json")
-    .then((r) => (r.ok ? r.json() : null))
-    .then((v) => {
-      lines = sanitize(v);
+  loading = Promise.all([
+    fetch("pet-lines.json").then((r) => (r.ok ? r.json() : null)),
+    fetch("pet-voice/manifest.json").then((r) => (r.ok ? r.json() : null)),
+  ])
+    .then(([text, voice]) => {
+      lines = sanitize(text);
+      voices = sanitizeVoices(voice);
       loaded = true;
     })
     .catch(() => {
@@ -66,9 +98,17 @@ export function loadPetLines(): Promise<void> {
 }
 
 /** 取某个性格、某一类的随机台词；没有则回退到乖巧性格，再没有返回 null。 */
-export function pickLine(personality: Personality, cat: LineCategory): string | null {
-  const primary = lines[personality]?.[cat];
-  const pool = primary && primary.length > 0 ? primary : lines.sweet?.[cat];
+export function pickLine(personality: Personality, cat: LineCategory): LinePick | null {
+  let pool = lines[personality]?.[cat];
+  let used = personality;
+  if (!pool || pool.length === 0) {
+    pool = lines.sweet?.[cat];
+    used = "sweet";
+  }
   if (!pool || pool.length === 0) return null;
-  return pool[Math.floor(Math.random() * pool.length)];
+  const i = Math.floor(Math.random() * pool.length);
+  const text = pool[i];
+  const vset = voices[used]?.[cat];
+  const voice = vset && vset[i] ? vset[i] : null;
+  return { text, voice };
 }
