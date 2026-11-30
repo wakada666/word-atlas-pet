@@ -145,17 +145,24 @@ export function answer(atlas: Atlas, step: Step & { kind: QuizKind }, correct: b
       };
       next = bumpDay(next, { r: 1, c: correct ? 1 : 0, n: sess.newIds.includes(step.id) ? 1 : 0 });
     }
-    if (!correct) {
-      // Practise it again a few steps later in another format; never re-graded.
+    const remaining = sess.reinforce?.[step.id] ?? 0;
+    if (!correct || remaining > 1) {
+      // 答错就隔几步原题型重练，直到答对；拼写答错后还需再连续答对一次才算过。
       const steps = [...next.session!.steps];
-      const retries = steps.filter((x) => x.id === step.id && "retry" in x && x.retry).length;
-      if (retries < 2) {
-        const ref = atlas.byId.get(step.id)!;
-        const kind: QuizKind = step.kind === "meaning" ? (ref.media & MEDIA.img ? "picture" : "listen") : "meaning";
-        const at = Math.min(steps.length, sess.index + 4);
-        steps.splice(at, 0, { id: step.id, kind, retry: true, options: distractors(atlas, ref, kind, Date.now()) });
-        next = { ...next, session: { ...next.session!, steps } };
-      }
+      const ref = atlas.byId.get(step.id)!;
+      const at = Math.min(steps.length, sess.index + 4);
+      steps.splice(at, 0, {
+        id: step.id,
+        kind: step.kind,
+        retry: true,
+        options: step.kind === "spell" ? undefined : distractors(atlas, ref, step.kind, Date.now()),
+      });
+      const need = !correct ? (step.kind === "spell" ? 2 : 1) : remaining - 1;
+      next = { ...next, session: { ...next.session!, steps, reinforce: { ...sess.reinforce, [step.id]: need } } };
+    } else if (remaining === 1) {
+      const reinforce = { ...sess.reinforce };
+      delete reinforce[step.id];
+      next = { ...next, session: { ...next.session!, reinforce } };
     }
     return next;
   });

@@ -21,7 +21,7 @@ export function Illustration({
   const [state, setState] = useState<"loading" | "ok" | "error">("loading");
   const showImg = src && state !== "error";
   return (
-    <figure className={`illo ${showImg && state === "ok" ? "is-loaded" : ""} ${className}`}>
+    <figure className={`illo ${showImg && state === "ok" ? "is-loaded" : ""} ${className}`} aria-label={showImg ? undefined : `${word}：联想图研发中`}>
       {showImg ? (
         <img
           src={src}
@@ -33,10 +33,13 @@ export function Illustration({
           onError={() => setState("error")}
         />
       ) : (
-        <div className="plate" style={{ "--hue": HUES[topic % HUES.length], "--len": Math.max(4, word.length) } as React.CSSProperties} aria-hidden="true">
-          <span className="plate-initial">{word.slice(0, 1)}</span>
-          <span className="plate-word">{word}</span>
-          <i className="plate-rule" />
+        <div className="plate plate-pending" style={{ "--hue": HUES[topic % HUES.length] } as React.CSSProperties} aria-hidden="true">
+          <svg className="plate-glyph" viewBox="0 0 64 64" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+            <rect x="8" y="12" width="48" height="40" rx="6" />
+            <path d="M8 43l13-12 10 9 8-7 17 13" />
+            <circle cx="43" cy="23" r="4" />
+          </svg>
+          <span className="plate-note">联想图研发中</span>
         </div>
       )}
     </figure>

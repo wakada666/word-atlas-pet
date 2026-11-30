@@ -1,4 +1,4 @@
-import { ArrowRight, Check, Lightbulb, RotateCcw, Share2, Volume2, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, Lightbulb, RotateCcw, Share2, Volume2, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { prefetch, useAtlas, useEntry } from "../atlas/context";
 import type { Entry, WordRef } from "../atlas/types";
@@ -384,6 +384,11 @@ function Summary({ session }: { session: ActiveSession }) {
   };
   return (
     <div className="learn summary">
+      <header className="learn-top">
+        <button className="icon-btn" onClick={done} aria-label="返回今日">
+          <ArrowLeft size={22} />
+        </button>
+      </header>
       <div className="summary-card">
         <div className="summary-sky">
           <Galaxy mode="mini" highlight={words.map((w) => w.id)} ignite />

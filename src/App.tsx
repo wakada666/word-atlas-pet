@@ -16,7 +16,7 @@ import { Practice } from "./pages/Practice";
 import { Today } from "./pages/Today";
 import { cue } from "./lib/sound";
 import { PetCompanion } from "./pet/PetCompanion";
-import { initAuth, useAuth } from "./store/auth";
+import { initAuth, resumeSession, touchSession, useAuth } from "./store/auth";
 import { store, useStore } from "./store/store";
 import { EntryView } from "./ui/EntryView";
 import { AmbienceController, AmbiencePicker } from "./ui/Ambience";
@@ -60,6 +60,22 @@ export default function App() {
     void initAuth();
   }, []);
 
+  // 30 分钟免登录：有交互就续期，切回页面时若已超时就退回登录页。
+  useEffect(() => {
+    const touch = () => touchSession();
+    const onVisible = () => {
+      if (document.visibilityState === "visible") resumeSession();
+    };
+    window.addEventListener("pointerdown", touch, { passive: true });
+    window.addEventListener("keydown", touch);
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      window.removeEventListener("pointerdown", touch);
+      window.removeEventListener("keydown", touch);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
+  }, []);
+
   useEffect(() => {
     loadAtlas("atlas").then(
       (a) => {
@@ -76,9 +92,9 @@ export default function App() {
     );
   }, []);
 
-  // Curriculum datasets are fetched on demand; loadAtlas caches per directory.
+  // 各词库按需加载；open 与 private 由上面的逻辑单独处理。
   useEffect(() => {
-    if (dataset !== "primary" && dataset !== "junior") return;
+    if (dataset === "open" || dataset === "private") return;
     if (atlases[dataset]) return;
     loadAtlas(datasetDir(dataset)).then(
       (a) => setAtlases((m) => ({ ...m, [dataset]: a })),

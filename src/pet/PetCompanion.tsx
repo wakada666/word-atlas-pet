@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from "react";
-import { useLocation } from "../lib/router";
 import { activeUsername, store, useStore } from "../store/store";
 import { toast } from "../ui/Toast";
 import { petMood } from "./engine";
@@ -11,7 +10,6 @@ import { useSpritePetWidget } from "./useSpritePetWidget";
 /** sprite-pet 悬浮层：可拖拽、会自己做动作，点击打开面板。 */
 export function PetCompanion() {
   const pet = useStore((s) => s.pet);
-  const { route } = useLocation();
   const [open, setOpen] = useState(false);
   const [override, setOverride] = useState<PetAction | null>(null);
   const timer = useRef(0);
@@ -27,7 +25,7 @@ export function PetCompanion() {
     user: activeUsername(),
     action,
     facing: behavior.facing,
-    enabled: route.page !== "learn",
+    enabled: true,
     onOpen: () => setOpen(true),
   });
 

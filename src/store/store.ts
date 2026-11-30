@@ -1,10 +1,11 @@
 import { useSyncExternalStore } from "react";
-import type { DatasetKey } from "../atlas/datasets";
+import { DATASETS, type DatasetKey } from "../atlas/datasets";
 import type { Accent } from "../atlas/types";
 import { dayKey } from "../lib/day";
 import { createPet, feedPet, sanitizePet, studyPet, tickPet, type FeedKind, type PetState } from "../pet/engine";
 import { isSkin, isSkinUnlocked } from "../pet/skins";
 import type { CardState, Grade } from "./srs";
+import { isMastered } from "./srs";
 
 export type QuizKind = "meaning" | "picture" | "listen" | "spell";
 export type Step = { id: string; kind: "intro" } | { id: string; kind: QuizKind; retry?: boolean; options?: string[]; test?: boolean };
@@ -22,6 +23,8 @@ export interface ActiveSession {
   graded: Record<string, Grade>;
   /** 测试步骤的首答结果，只有通过测试才喂食。 */
   tested?: Record<string, boolean>;
+  /** 答错后还需连续答对的次数（按词记录）；拼写答错需连续答对两次。 */
+  reinforce?: Record<string, number>;
   newIds: string[];
   reviewIds: string[];
   /** Answer shown but not yet continued; survives reload without double counting. */
@@ -175,6 +178,14 @@ export function sanitizeProgress(v: unknown, datasetId: string): Progress {
   return out;
 }
 
+/** 读取某个词库的进度概况，不切换当前进度。用于在词库列表里显示「这份数据还在」。 */
+export function progressSummary(user: string | null, datasetId: string) {
+  const raw = read<unknown>(progressKey(user, datasetId));
+  if (!raw) return null;
+  const cards = Object.values(sanitizeProgress(raw, datasetId).cards);
+  return { seen: cards.length, mastered: cards.filter(isMastered).length };
+}
+
 export function sanitizeSettings(v: unknown): Settings {
   const s = { ...defaultSettings };
   if (!isObj(v)) return s;
@@ -187,7 +198,7 @@ export function sanitizeSettings(v: unknown): Settings {
   if (typeof v.spell === "boolean") s.spell = v.spell;
   if (num(v.startLevel, 0, 5)) s.startLevel = Math.round(v.startLevel as number);
   if (typeof v.onboarded === "boolean") s.onboarded = v.onboarded;
-  if (v.dataset === "open" || v.dataset === "primary" || v.dataset === "junior" || v.dataset === "private") s.dataset = v.dataset;
+  if (v.dataset === "private" || DATASETS.some((d) => d.key === v.dataset)) s.dataset = v.dataset as DatasetKey;
   if (["off", "stars", "rain", "sea", "forest", "fire", "voyage", "cafe"].includes(v.ambience as string)) s.ambience = v.ambience as Settings["ambience"];
   if (num(v.ambienceVolume, 0, 1)) s.ambienceVolume = v.ambienceVolume as number;
   if (typeof v.splash === "boolean") s.splash = v.splash;

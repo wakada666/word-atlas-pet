@@ -884,49 +884,29 @@ code {
   border-radius: 6px;
   box-shadow: inset 0 0 0 3px #efe7d8, inset 0 0 0 4px color-mix(in oklab, var(--hue) 18%, transparent);
 }
-.plate-word {
-  position: relative;
-  font: italic 500 1px/1.05 var(--serif);
-  font-size: clamp(14px, calc(150cqw / var(--len)), 22cqw);
-  font-variation-settings: "opsz" 72;
+.plate-pending {
+  align-content: center;
+  justify-items: center;
+  gap: 7%;
   text-align: center;
-  overflow-wrap: anywhere;
-  letter-spacing: -0.01em;
 }
-.plate-rule {
-  position: absolute;
-  left: 50%;
-  bottom: 18%;
-  width: 18%;
-  height: 1px;
-  margin-left: -9%;
-  background: currentColor;
-  opacity: 0.45;
+.plate-glyph {
+  width: 36%;
+  height: auto;
+  opacity: 0.62;
 }
-.plate-rule::after {
-  content: "";
-  position: absolute;
-  left: 50%;
-  top: -3px;
-  width: 7px;
-  height: 7px;
-  margin-left: -3.5px;
-  background: #efe7d8;
-  border: 1px solid currentColor;
-  transform: rotate(45deg);
-}
-.plate-initial {
-  display: none;
-  font: italic 500 52cqw/1 var(--serif);
+.plate-note {
+  font: 500 clamp(10px, 6.2cqw, 14px) / 1.35 var(--sans);
+  letter-spacing: 0.1em;
+  opacity: 0.8;
 }
 @container (max-width: 90px) {
   .plate::before,
-  .plate-word,
-  .plate-rule {
+  .plate-note {
     display: none;
   }
-  .plate-initial {
-    display: block;
+  .plate-glyph {
+    width: 48%;
   }
 }
 
@@ -3071,6 +3051,15 @@ code {
 .dataset-item small {
   font-size: 12.5px;
   color: var(--ink-3);
+}
+.dataset-item .dataset-progress {
+  display: block;
+  margin-top: 3px;
+  color: var(--sage);
+}
+.dataset-item.is-on .dataset-progress {
+  color: inherit;
+  opacity: 0.85;
 }
 .dataset-item em {
   flex: none;

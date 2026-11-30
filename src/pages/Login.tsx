@@ -66,7 +66,7 @@ export function Login() {
                 {busy ? "登录中…" : "登录"}
               </button>
             </form>
-            <p className="login-hint">默认账号 jingxuan / jingchen，密码 123456，登录后请在「我的 → 账号」里改掉。</p>
+            <p className="login-hint">默认账号 jingxuan / jingchen，密码 123456，登录后请在「我的 → 账号」里改掉。登录状态保留 30 分钟，超时后需重新登录。</p>
             <button className="link login-switch" type="button" onClick={() => { setMode("create"); setError(null); }}>
               没有我的账号？新建一个
             </button>

@@ -4,7 +4,7 @@ import { useAtlas } from "../atlas/context";
 import { DATASETS } from "../atlas/datasets";
 import { signOut, useAuth } from "../store/auth";
 import { isMastered } from "../store/srs";
-import { dayKey, exportBackup, flush, importBackup, resetProgress, store, useStore, type Settings } from "../store/store";
+import { activeUsername, dayKey, exportBackup, flush, importBackup, progressSummary, resetProgress, store, useStore, type Settings } from "../store/store";
 import { CreateUserForm, PasswordForm, RenameForm } from "../ui/AccountForms";
 import { toast } from "../ui/Toast";
 import { streakOf } from "./Today";
@@ -134,15 +134,19 @@ export function Me({ privateAvailable }: { privateAvailable: boolean }) {
 
         <section className="panel">
           <h3 className="eyebrow">词库</h3>
-          <p className="muted">选择要学的词库。每个词库的学习记录、记忆曲线和宠物互不影响。</p>
+          <p className="muted">进度按「用户 + 词库」分别保存：换词库会从头开始，但原来的进度不会丢，换回来就能看到。</p>
           <div className="dataset-list">
             {DATASETS.map((d) => {
               const on = settings.dataset === d.key;
+              const sum = on ? { seen: stats.learned, mastered: stats.mastered } : progressSummary(activeUsername(), d.id);
               return (
                 <button key={d.key} className={`dataset-item ${on ? "is-on" : ""}`} onClick={() => set({ dataset: d.key })} aria-pressed={on}>
                   <span>
                     <b>{d.label}</b>
                     <small>{d.hint}</small>
+                    <small className="dataset-progress">
+                      {sum && sum.seen > 0 ? `已学 ${sum.seen} 词 · 长期记住 ${sum.mastered}` : "还没有学习记录"}
+                    </small>
                   </span>
                   <em>{on ? `当前 · ${atlas.count.toLocaleString()} 词` : "切换"}</em>
                 </button>

@@ -22,6 +22,8 @@ export type AuthResult = { ok: true } | { ok: false; error: string };
 
 const USERS_KEY = "word-atlas:users";
 const ACTIVE_KEY = "word-atlas:active-user";
+/** 免登录保留时长：30 分钟内有访问就续期，超时后回到登录页。 */
+export const SESSION_TTL_MS = 30 * 60_000;
 
 const DEFAULT_USERS = [
   { username: "jingxuan", nickname: "景轩", password: "123456" },
@@ -76,6 +78,35 @@ async function makeUser(username: string, nickname: string, password: string): P
   return { username, nickname, salt, hash: await hashPassword(password, salt), createdAt: Date.now() };
 }
 
+/* ---------- 登录态 ---------- */
+
+/** 登录态存 { name, exp }；旧版本存的是纯用户名，按已过期处理，下次需重新登录。 */
+function readSession(): string | null {
+  try {
+    const raw = localStorage.getItem(ACTIVE_KEY);
+    if (!raw) return null;
+    const v = JSON.parse(raw) as { name?: unknown; exp?: unknown } | null;
+    if (typeof v?.name === "string" && typeof v.exp === "number" && v.exp > Date.now()) return v.name;
+    localStorage.removeItem(ACTIVE_KEY);
+  } catch {
+    try {
+      localStorage.removeItem(ACTIVE_KEY);
+    } catch {
+      /* 存储不可用时忽略 */
+    }
+  }
+  return null;
+}
+
+function writeSession(name: string | null) {
+  try {
+    if (name) localStorage.setItem(ACTIVE_KEY, JSON.stringify({ name, exp: Date.now() + SESSION_TTL_MS }));
+    else localStorage.removeItem(ACTIVE_KEY);
+  } catch {
+    /* 浏览器拒绝写入时只在本次页面内保持登录 */
+  }
+}
+
 /* ---------- 存储 ---------- */
 
 function readUsers(): User[] {
@@ -101,8 +132,6 @@ function readUsers(): User[] {
 function persist() {
   try {
     localStorage.setItem(USERS_KEY, JSON.stringify(users));
-    if (currentName) localStorage.setItem(ACTIVE_KEY, currentName);
-    else localStorage.removeItem(ACTIVE_KEY);
   } catch {
     /* 浏览器拒绝写入时账号只存在于本次会话 */
   }
@@ -116,13 +145,8 @@ export async function initAuth() {
     for (const d of DEFAULT_USERS) users.push(await makeUser(d.username, d.nickname, d.password));
     persist();
   }
-  let saved: string | null = null;
-  try {
-    saved = localStorage.getItem(ACTIVE_KEY);
-  } catch {
-    saved = null;
-  }
-  currentName = saved && users.some((u) => u.username === saved) ? saved : null;
+  currentName = readSession();
+  if (currentName && !users.some((u) => u.username === currentName)) currentName = null;
   ready = true;
   emit();
 }
@@ -158,14 +182,38 @@ export async function signIn(username: string, password: string): Promise<AuthRe
   if (hash !== user.hash) return { ok: false, error: "密码不对，再试一次。" };
   currentName = name;
   persist();
+  lastTouch = Date.now();
+  writeSession(name);
   emit();
   return { ok: true };
 }
 
 export function signOut() {
   currentName = null;
-  persist();
+  writeSession(null);
   emit();
+}
+
+let lastTouch = 0;
+
+/** 有交互时把登录有效期往后延 30 分钟（每分钟最多写一次）。 */
+export function touchSession() {
+  if (!currentName) return;
+  const now = Date.now();
+  if (now - lastTouch < 60_000) return;
+  lastTouch = now;
+  writeSession(currentName);
+}
+
+/** 回到页面时检查：超过 30 分钟没访问就退出，否则续期。 */
+export function resumeSession() {
+  if (!currentName) return;
+  if (!readSession()) {
+    signOut();
+    return;
+  }
+  lastTouch = Date.now();
+  writeSession(currentName);
 }
 
 export async function createUser(input: { username: string; nickname: string; password: string }): Promise<AuthResult> {

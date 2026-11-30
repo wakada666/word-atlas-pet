@@ -23,3 +23,12 @@ output/
 
 # 本地自用的第三方宠物图，仅保留在本机，不进入仓库
 public/local-pets/
+
+# 自启服务运行时日志
+logs/
+
+# 由 qwerty-learner 人教版词表生成的按年级词库，仅本地自用（GPL-3.0 / 教材词表）
+public/local-atlas/
+
+# 自启服务脚本的安装日志（本机运行产物）
+tools/*log.txt
