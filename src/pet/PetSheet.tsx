@@ -2,7 +2,7 @@ import { ArrowRight, Heart, Lock, Sparkles, Utensils } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { burst } from "../lib/burst";
 import { go } from "../lib/router";
-import { store } from "../store/store";
+import { store, useStore } from "../store/store";
 import { Sheet } from "../ui/Sheet";
 import { DAILY_TARGET, fedToday, levelInfo, petMood, PERSONALITIES, type PetState } from "./engine";
 import { PET_FORMS } from "./forms";
@@ -16,6 +16,7 @@ export function PetSheet({ pet, open, onClose }: { pet: PetState; open: boolean;
   const stage = useRef<HTMLDivElement>(null);
   const timer = useRef(0);
   const [action, setAction] = useState<PetAction>("idle");
+  const petVoice = useStore((s) => s.settings.petVoice);
   const info = levelInfo(pet.xp);
   const fed = fedToday(pet);
   const mood = petMood(pet.satiety);
@@ -66,6 +67,14 @@ export function PetSheet({ pet, open, onClose }: { pet: PetState; open: boolean;
       </dl>
 
       <section className="pet-skins">
+        <h3 className="eyebrow">对白语音</h3>
+        <label className="field toggle">
+          <b>播放宠物语音</b>
+          <input type="checkbox" role="switch" checked={petVoice} onChange={(e) => store.settings({ petVoice: e.target.checked })} />
+          <span className="switch" aria-hidden="true" />
+        </label>
+        <p className="muted">关闭后宠物说话只显示气泡文字，不再朗读配音。</p>
+
         <h3 className="eyebrow">性格</h3>
         <div className="pet-personality-grid">
           {PERSONALITIES.map((p) => (

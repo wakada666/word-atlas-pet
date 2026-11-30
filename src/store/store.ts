@@ -73,6 +73,8 @@ export interface Settings {
   ambience: "off" | "stars" | "rain" | "sea" | "forest" | "fire" | "voyage" | "cafe";
   ambienceVolume: number;
   splash: boolean;
+  /** 宠物对白语音开关（气泡文字不受影响）。 */
+  petVoice: boolean;
 }
 
 export const defaultSettings: Settings = {
@@ -89,6 +91,7 @@ export const defaultSettings: Settings = {
   ambience: "stars",
   ambienceVolume: 0.45,
   splash: true,
+  petVoice: true,
 };
 
 export const emptyProgress = (datasetId: string): Progress => ({
@@ -202,6 +205,7 @@ export function sanitizeSettings(v: unknown): Settings {
   if (["off", "stars", "rain", "sea", "forest", "fire", "voyage", "cafe"].includes(v.ambience as string)) s.ambience = v.ambience as Settings["ambience"];
   if (num(v.ambienceVolume, 0, 1)) s.ambienceVolume = v.ambienceVolume as number;
   if (typeof v.splash === "boolean") s.splash = v.splash;
+  if (typeof v.petVoice === "boolean") s.petVoice = v.petVoice;
   return s;
 }
 

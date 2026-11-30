@@ -22,6 +22,8 @@ export function SpeechBubble({ host, personality }: { host: HTMLElement | null; 
 
   const speak = (voice: string | null) => {
     if (!voice) return;
+    // 宠物语音开关关闭时只显示文字，不朗读。
+    if (!store.get().settings.petVoice) return;
     try {
       // 停止上一段语音，避免新旧语音叠加。
       voiceAudio.current?.pause();
