@@ -378,6 +378,32 @@ export function exportBackup() {
   return JSON.stringify({ app: "word-atlas", version: 2, exported: new Date().toISOString(), progress: { ...progress, session: null }, settings, pet }, null, 1);
 }
 
+/**
+ * 完成一次学习旅程后自动把当前进度备份到项目目录（.local/backups/）。
+ * 依赖本机 dev server 的 `/local/backup` 端点；未运行、非本机或写失败时静默忽略，
+ * 绝不阻断正常学习流程（手动「导出备份」仍是通用兜底）。
+ */
+export function autoBackup() {
+  const { progress, settings, pet } = state;
+  const payload = {
+    app: "word-atlas",
+    version: 2,
+    exported: new Date().toISOString(),
+    username: activeUser ?? "anonymous",
+    datasetId: progress.datasetId,
+    progress: { ...progress, session: null },
+    settings,
+    pet,
+  };
+  void fetch("/local/backup", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  }).catch(() => {
+    /* 无本机服务或网络异常时忽略 */
+  });
+}
+
 function markDirty() {
   dirty = true;
 }

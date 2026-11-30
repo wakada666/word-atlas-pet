@@ -23,6 +23,42 @@ function localMedia(
     fs.createReadStream(file).pipe(res);
     return;
   }
+  // 每次完成学习旅程，前端把备份 JSON POST 到这里，由本机 dev server 落盘到
+  // .local/backups/。这样历史记录无需手动导出，自动在项目目录里留一份。
+  if (route === "/local/backup") {
+    if (req.method !== "POST") {
+      res.statusCode = 405;
+      res.end();
+      return;
+    }
+    const chunks: Buffer[] = [];
+    req.on("data", (c) => chunks.push(c));
+    req.on("end", () => {
+      try {
+        const body = Buffer.concat(chunks).toString("utf8");
+        const data = JSON.parse(body);
+        if (!data || data.app !== "word-atlas" || typeof data.username !== "string") {
+          res.statusCode = 400;
+          res.end();
+          return;
+        }
+        const dir = path.resolve(root, "backups");
+        fs.mkdirSync(dir, { recursive: true });
+        const safe = (s: string) => s.replace(/[^\w.-]/g, "_");
+        const id = String(data.datasetId || "unknown");
+        const date = new Date().toISOString().slice(0, 10);
+        const file = path.join(dir, `${safe(data.username)}__${safe(id)}__${date}.json`);
+        fs.writeFileSync(file, JSON.stringify(data, null, 1), "utf8");
+        res.setHeader("Content-Type", "application/json; charset=utf-8");
+        res.end(JSON.stringify({ ok: true, file: path.relative(root, file) }));
+      } catch (err) {
+        res.statusCode = 500;
+        res.end(JSON.stringify({ ok: false, error: String(err) }));
+      }
+    });
+    return;
+  }
+
   const match = route.match(
     /^\/local\/media\/(image|uk|us|sentence)\/(\d{1,5})$/,
   );
