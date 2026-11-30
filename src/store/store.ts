@@ -222,7 +222,13 @@ let state: State = {
 };
 const listeners = new Set<() => void>();
 /** 宠物「说话」事件订阅（纯内存，不持久化）：答题对错、升级、喂食时触发。 */
-const sayListeners = new Set<(line: { text: string; voice: string | null }) => void>();
+/** 宠物说的一句话：text 台词、voice 语音路径、priority 优先级（越高越优先）。 */
+export interface SayLine {
+  text: string;
+  voice: string | null;
+  priority: number;
+}
+const sayListeners = new Set<(line: SayLine) => void>();
 let sayId = 0;
 let saveTimer: number | undefined;
 /** Only write when this tab changed something, so idle tabs never clobber newer data. */
@@ -282,19 +288,21 @@ export const store = {
     listeners.add(l);
     return () => listeners.delete(l);
   },
-  /** 订阅宠物说话事件；返回取消函数。每次触发会传入 { text, voice }。 */
-  onSay(l: (line: { text: string; voice: string | null }) => void) {
+  /** 订阅宠物说话事件；返回取消函数。每次触发会传入 SayLine。 */
+  onSay(l: (line: SayLine) => void) {
     sayListeners.add(l);
     return () => sayListeners.delete(l);
   },
-  /** 让宠物说一句台词（纯内存事件，不落盘）；delayMs 可选，用于错开其它声音。 */
-  say(line: { text: string; voice: string | null }, delayMs = 0) {
+  /** 让宠物说一句台词（纯内存事件，不落盘）。
+   *  delayMs 可选，用于错开其它声音；priority 越高越优先，默认 1。 */
+  say(line: { text: string; voice: string | null }, delayMs = 0, priority = 1) {
     if (!line || !line.text) return;
     sayId++;
+    const payload: SayLine = { text: line.text, voice: line.voice, priority };
     if (delayMs <= 0) {
-      sayListeners.forEach((l) => l(line));
+      sayListeners.forEach((l) => l(payload));
     } else {
-      window.setTimeout(() => sayListeners.forEach((l) => l(line)), delayMs);
+      window.setTimeout(() => sayListeners.forEach((l) => l(payload)), delayMs);
     }
   },
   /** 切换登录用户：先把上一个用户落盘，再载入新用户的设置与当前词库进度。 */

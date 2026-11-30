@@ -123,10 +123,10 @@ export function answer(atlas: Atlas, step: Step & { kind: QuizKind }, correct: b
   const active = progress.session;
   if (!active) return;
   // 答题对错让宠物说一句俏皮话（纯事件，无副作用）。
-  // 延迟 700ms，错开答题后单词读音的播报，避免声音重叠。
+  // 延迟 700ms 错开单词读音，优先级 3 高于喂食/升级（1），确保答对/答错反馈优先显示。
   {
     const line = pickLine(pet.personality, correct ? "correct" : "wrong");
-    if (line) store.say(line, 700);
+    if (line) store.say(line, 700, 3);
   }
   const first = !(step.id in active.graded) && !step.retry;
   // 学习/复习只累计经验；测试（拼写/复习测验）首答通过才真正喂食。
