@@ -129,10 +129,10 @@ export function answer(atlas: Atlas, step: Step & { kind: QuizKind }, correct: b
     if (line) store.say(line, 700, 2);
   }
   const first = !(step.id in active.graded) && !step.retry;
-  // 学习/复习只累计经验；测试（拼写/复习测验）首答通过才真正喂食。
+  // 学习/复习只累计经验；只有成功拼写（spell）才真正喂食，其余题型答对不算。
   const isTest = !step.retry && step.test === true;
   const fedBefore = active.tested ?? {};
-  const shouldFeed = isTest && correct && !(step.id in fedBefore);
+  const shouldFeed = isTest && step.kind === "spell" && correct && !(step.id in fedBefore);
   const feedKind = active.newIds.includes(step.id) ? "new" : "review";
   if (first) store.petStudy(feedKind);
   if (shouldFeed) store.petFeed(feedKind);
