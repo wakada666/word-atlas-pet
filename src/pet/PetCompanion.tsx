@@ -2,12 +2,14 @@ import { useEffect, useRef, useState } from "react";
 import { activeUsername, store, useStore } from "../store/store";
 import { toast } from "../ui/Toast";
 import { petMood } from "./engine";
+import { pickLine } from "./lines";
 import { PetSheet } from "./PetSheet";
+import { SpeechBubble } from "./SpeechBubble";
 import type { PetAction } from "./sprite";
 import { usePetBehavior } from "./usePetBehavior";
 import { useSpritePetWidget } from "./useSpritePetWidget";
 
-/** sprite-pet 悬浮层：可拖拽、会自己做动作，点击打开面板。 */
+/** sprite-pet 悬浮层：可拖拽、会自己做动作，点击打开面板，还会在答题/升级时说话。 */
 export function PetCompanion() {
   const pet = useStore((s) => s.pet);
   const [open, setOpen] = useState(false);
@@ -20,7 +22,7 @@ export function PetCompanion() {
   const behavior = usePetBehavior(mood);
   const action = override ?? behavior.action;
 
-  useSpritePetWidget({
+  const hostRef = useSpritePetWidget({
     skin: pet.skin,
     user: activeUsername(),
     action,
@@ -45,16 +47,27 @@ export function PetCompanion() {
     if (pet.level > levelRef.current) {
       toast(`${pet.name} 升到 Lv.${pet.level} 啦`, "ok");
       play("happy", 2600);
+      const line = pickLine("levelup");
+      if (line) store.say(line);
     }
     levelRef.current = pet.level;
   }, [pet.level, pet.name]);
 
   useEffect(() => {
-    if (pet.totalWords > totalRef.current) play("eat", 2400);
+    if (pet.totalWords > totalRef.current) {
+      play("eat", 2400);
+      const line = pickLine("feed");
+      if (line) store.say(line);
+    }
     totalRef.current = pet.totalWords;
   }, [pet.totalWords]);
 
   useEffect(() => () => window.clearTimeout(timer.current), []);
 
-  return <PetSheet pet={pet} open={open} onClose={() => setOpen(false)} />;
+  return (
+    <>
+      <SpeechBubble host={hostRef.current} />
+      <PetSheet pet={pet} open={open} onClose={() => setOpen(false)} />
+    </>
+  );
 }

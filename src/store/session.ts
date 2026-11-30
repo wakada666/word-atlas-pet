@@ -1,6 +1,7 @@
 import type { Atlas, WordRef } from "../atlas/types";
 import { MEDIA } from "../atlas/types";
 import { hashSeed, normalize, shuffle } from "../lib/text";
+import { pickLine } from "../pet/lines";
 import { isMastered, review, Rating, type Grade } from "./srs";
 import { bumpDay, dayKey, store, SESSION_VERSION, type ActiveSession, type Progress, type QuizKind, type Settings, type Step } from "./store";
 
@@ -121,6 +122,11 @@ export function answer(atlas: Atlas, step: Step & { kind: QuizKind }, correct: b
   const { settings, progress } = store.get();
   const active = progress.session;
   if (!active) return;
+  // 答题对错让宠物说一句俏皮话（纯事件，无副作用）。
+  {
+    const line = pickLine(correct ? "correct" : "wrong");
+    if (line) store.say(line);
+  }
   const first = !(step.id in active.graded) && !step.retry;
   // 学习/复习只累计经验；测试（拼写/复习测验）首答通过才真正喂食。
   const isTest = !step.retry && step.test === true;

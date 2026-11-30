@@ -86,6 +86,8 @@ export function useSpritePetWidget({
   actionRef.current = action;
   facingRef.current = facing;
   openRef.current = onOpen;
+  /** 悬浮宠物的容器 DOM，供气泡 portal 定位使用。 */
+  const hostRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
     if (!enabled) return;
@@ -123,6 +125,7 @@ export function useSpritePetWidget({
           },
         });
         widgetRef.current = widget;
+        hostRef.current = widget.element;
         widget.setState(toState(actionRef.current, facingRef.current));
         widget.play();
 
@@ -176,10 +179,13 @@ export function useSpritePetWidget({
       detach?.();
       widget?.destroy();
       if (widgetRef.current === widget) widgetRef.current = null;
+      if (hostRef.current === widget?.element) hostRef.current = null;
     };
   }, [skin, enabled, user]);
 
   useEffect(() => {
     widgetRef.current?.setState(toState(action, facing));
   }, [action, facing]);
+
+  return hostRef;
 }

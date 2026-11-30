@@ -221,6 +221,9 @@ let state: State = {
   saveError: false,
 };
 const listeners = new Set<() => void>();
+/** 宠物「说话」事件订阅（纯内存，不持久化）：答题对错、升级、喂食时触发。 */
+const sayListeners = new Set<(line: string) => void>();
+let sayId = 0;
 let saveTimer: number | undefined;
 /** Only write when this tab changed something, so idle tabs never clobber newer data. */
 let dirty = false;
@@ -278,6 +281,17 @@ export const store = {
   subscribe(l: () => void) {
     listeners.add(l);
     return () => listeners.delete(l);
+  },
+  /** 订阅宠物说话事件；返回取消函数。每次触发会传入一句台词。 */
+  onSay(l: (line: string) => void) {
+    sayListeners.add(l);
+    return () => sayListeners.delete(l);
+  },
+  /** 让宠物说一句台词（纯内存事件，不落盘）。 */
+  say(line: string) {
+    if (!line) return;
+    sayId++;
+    sayListeners.forEach((l) => l(line));
   },
   /** 切换登录用户：先把上一个用户落盘，再载入新用户的设置与当前词库进度。 */
   setUser(username: string, datasetId: string) {

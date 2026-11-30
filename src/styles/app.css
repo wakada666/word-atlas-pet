@@ -4412,6 +4412,48 @@ a:hover .mark-needle,
   pointer-events: none;
 }
 
+/* 宠物说话气泡：定位在悬浮宠物上方，随宠物一起拖动。 */
+.pet-speech {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 10px);
+  max-width: 220px;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  border-bottom-right-radius: 4px;
+  background: var(--card);
+  box-shadow: var(--shadow-md);
+  color: var(--ink);
+  font-size: 13px;
+  line-height: 1.45;
+  pointer-events: none;
+  animation: pet-speech-in 0.22s var(--ease);
+  transform-origin: bottom right;
+}
+.pet-speech::after {
+  content: "";
+  position: absolute;
+  right: 14px;
+  bottom: -7px;
+  width: 12px;
+  height: 12px;
+  border-right: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  background: var(--card);
+  transform: rotate(45deg);
+}
+@keyframes pet-speech-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px) scale(0.92);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
 /* ---------- pet sheet ---------- */
 
 .pet-sheet {
