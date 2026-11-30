@@ -12,6 +12,13 @@ const MAX_SATIETY = 100;
 
 export type FeedKind = "new" | "review";
 export type PetMood = "happy" | "ok" | "hungry";
+/** 宠物性格：决定说话用哪一套对白。 */
+export type Personality = "sweet" | "tsundere" | "mean";
+export const PERSONALITIES: { id: Personality; label: string; note: string }[] = [
+  { id: "sweet", label: "乖巧", note: "贴心鼓励，温柔陪伴" },
+  { id: "tsundere", label: "傲娇", note: "嘴上不饶人，心里很在意" },
+  { id: "mean", label: "刻薄", note: "毒舌吐槽，激励式鞭策" },
+];
 
 export interface PetState {
   version: 1;
@@ -31,6 +38,8 @@ export interface PetState {
   /** 当前外观，只影响形象，不影响数值。 */
   skin: string;
   lastFed: number;
+  /** 当前性格，决定说话对白。 */
+  personality: Personality;
 }
 
 const clamp = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, n));
@@ -64,6 +73,7 @@ export function createPet(now = Date.now()): PetState {
     form: "puppy",
     skin: DEFAULT_SKIN,
     lastFed: 0,
+    personality: "sweet",
   };
 }
 
@@ -164,6 +174,7 @@ export function sanitizePet(v: unknown, now = Date.now()): PetState {
     form: typeof v.form === "string" ? v.form : "puppy",
     skin: typeof v.skin === "string" && isSkin(v.skin) && isSkinUnlocked(v.skin, level) ? v.skin : DEFAULT_SKIN,
     lastFed: num(v.lastFed, 0) ? v.lastFed : 0,
+    personality: v.personality === "sweet" || v.personality === "tsundere" || v.personality === "mean" ? v.personality : "sweet",
   };
   return tickPet(pet, now);
 }

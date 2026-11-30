@@ -119,12 +119,12 @@ export function gradeFor(kind: QuizKind, correct: boolean, ms: number, hinted: b
 
 /** Apply an answer. Only the first attempt for a word in a session updates memory and stats. */
 export function answer(atlas: Atlas, step: Step & { kind: QuizKind }, correct: boolean, grade: Grade, value: string) {
-  const { settings, progress } = store.get();
+  const { settings, progress, pet } = store.get();
   const active = progress.session;
   if (!active) return;
   // 答题对错让宠物说一句俏皮话（纯事件，无副作用）。
   {
-    const line = pickLine(correct ? "correct" : "wrong");
+    const line = pickLine(pet.personality, correct ? "correct" : "wrong");
     if (line) store.say(line);
   }
   const first = !(step.id in active.graded) && !step.retry;

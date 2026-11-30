@@ -47,26 +47,26 @@ export function PetCompanion() {
     if (pet.level > levelRef.current) {
       toast(`${pet.name} 升到 Lv.${pet.level} 啦`, "ok");
       play("happy", 2600);
-      const line = pickLine("levelup");
+      const line = pickLine(pet.personality, "levelup");
       if (line) store.say(line);
     }
     levelRef.current = pet.level;
-  }, [pet.level, pet.name]);
+  }, [pet.level, pet.name, pet.personality]);
 
   useEffect(() => {
     if (pet.totalWords > totalRef.current) {
       play("eat", 2400);
-      const line = pickLine("feed");
+      const line = pickLine(pet.personality, "feed");
       if (line) store.say(line);
     }
     totalRef.current = pet.totalWords;
-  }, [pet.totalWords]);
+  }, [pet.totalWords, pet.personality]);
 
   useEffect(() => () => window.clearTimeout(timer.current), []);
 
   return (
     <>
-      <SpeechBubble host={hostRef.current} />
+      <SpeechBubble host={hostRef.current} personality={pet.personality} />
       <PetSheet pet={pet} open={open} onClose={() => setOpen(false)} />
     </>
   );

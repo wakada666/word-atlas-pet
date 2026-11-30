@@ -4412,21 +4412,26 @@ a:hover .mark-needle,
   pointer-events: none;
 }
 
-/* 宠物说话气泡：定位在悬浮宠物上方，随宠物一起拖动。 */
+/* 宠物说话气泡：定位在悬浮宠物上方，随宠物一起拖动。
+   配色与页面主题反相——深色背景用白底黑字，浅色背景用黑底白字，保证醒目。 */
 .pet-speech {
+  --speech-bg: #1a2035;
+  --speech-fg: #f6f1e7;
+  --speech-line: rgba(255, 255, 255, 0.14);
   position: absolute;
   right: 0;
   bottom: calc(100% + 10px);
-  max-width: 220px;
-  padding: 8px 12px;
-  border: 1px solid var(--line);
-  border-radius: 14px;
-  border-bottom-right-radius: 4px;
-  background: var(--card);
+  max-width: 240px;
+  padding: 10px 14px;
+  border: 1px solid var(--speech-line);
+  border-radius: 16px;
+  border-bottom-right-radius: 5px;
+  background: var(--speech-bg);
   box-shadow: var(--shadow-md);
-  color: var(--ink);
-  font-size: 13px;
-  line-height: 1.45;
+  color: var(--speech-fg);
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.5;
   pointer-events: none;
   animation: pet-speech-in 0.22s var(--ease);
   transform-origin: bottom right;
@@ -4438,10 +4443,23 @@ a:hover .mark-needle,
   bottom: -7px;
   width: 12px;
   height: 12px;
-  border-right: 1px solid var(--line);
-  border-bottom: 1px solid var(--line);
-  background: var(--card);
+  border-right: 1px solid var(--speech-line);
+  border-bottom: 1px solid var(--speech-line);
+  background: var(--speech-bg);
   transform: rotate(45deg);
+}
+/* 深色主题：白底黑字。 */
+:root[data-theme="dark"] .pet-speech {
+  --speech-bg: #fffdf8;
+  --speech-fg: #1a2035;
+  --speech-line: rgba(26, 32, 53, 0.12);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .pet-speech {
+    --speech-bg: #fffdf8;
+    --speech-fg: #1a2035;
+    --speech-line: rgba(26, 32, 53, 0.12);
+  }
 }
 @keyframes pet-speech-in {
   from {
@@ -4557,6 +4575,41 @@ a:hover .mark-needle,
 .pet-stats dd {
   margin: 2px 0 0;
   font-weight: 600;
+}
+
+.pet-personality-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin: 10px 0 4px;
+}
+.pet-personality-grid button {
+  display: grid;
+  justify-items: start;
+  gap: 3px;
+  padding: 10px 12px;
+  text-align: left;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--paper-2);
+  transition: border-color 0.2s var(--ease), background 0.2s var(--ease), box-shadow 0.2s var(--ease);
+}
+.pet-personality-grid button:hover {
+  border-color: var(--terra);
+}
+.pet-personality-grid button.is-on {
+  border-color: var(--terra);
+  background: var(--terra-soft);
+  box-shadow: 0 0 0 1px var(--terra) inset;
+}
+.pet-personality-grid b {
+  font-size: 14px;
+  font-weight: 650;
+}
+.pet-personality-grid small {
+  font-size: 11.5px;
+  color: var(--ink-3);
+  line-height: 1.35;
 }
 
 .pet-skin-grid {

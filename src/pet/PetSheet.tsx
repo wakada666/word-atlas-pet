@@ -4,7 +4,7 @@ import { burst } from "../lib/burst";
 import { go } from "../lib/router";
 import { store } from "../store/store";
 import { Sheet } from "../ui/Sheet";
-import { DAILY_TARGET, fedToday, levelInfo, petMood, type PetState } from "./engine";
+import { DAILY_TARGET, fedToday, levelInfo, petMood, PERSONALITIES, type PetState } from "./engine";
 import { PET_FORMS } from "./forms";
 import { PetPreview } from "./PetPreview";
 import { BASE_SKINS, SKIN_UNLOCK_STEP, UNLOCK_SKINS, isSkinUnlocked, skinById } from "./skins";
@@ -66,6 +66,22 @@ export function PetSheet({ pet, open, onClose }: { pet: PetState; open: boolean;
       </dl>
 
       <section className="pet-skins">
+        <h3 className="eyebrow">性格</h3>
+        <div className="pet-personality-grid">
+          {PERSONALITIES.map((p) => (
+            <button
+              key={p.id}
+              className={pet.personality === p.id ? "is-on" : ""}
+              onClick={() => store.petPersonality(p.id)}
+              aria-pressed={pet.personality === p.id}
+            >
+              <b>{p.label}</b>
+              <small>{p.note}</small>
+            </button>
+          ))}
+        </div>
+        <p className="muted">性格决定宠物说话的语气与对白，随时可换。</p>
+
         <h3 className="eyebrow">基础形象</h3>
         <div className="pet-skin-grid">
           {BASE_SKINS.map((s) => (

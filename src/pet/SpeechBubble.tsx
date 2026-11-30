@@ -1,15 +1,18 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { store } from "../store/store";
+import type { Personality } from "./engine";
 import { loadPetLines, pickLine, type LineCategory } from "./lines";
 
 /** 宠物身边的气泡：显示一句台词，几秒后淡出。挂到悬浮宠物容器上，拖拽时跟随。 */
-export function SpeechBubble({ host }: { host: HTMLElement | null }) {
+export function SpeechBubble({ host, personality }: { host: HTMLElement | null; personality: Personality }) {
   const [line, setLine] = useState<string | null>(null);
   const hideTimer = useRef(0);
   const idleTimer = useRef(0);
   const hostRef = useRef<HTMLElement | null>(null);
+  const personalityRef = useRef(personality);
   hostRef.current = host;
+  personalityRef.current = personality;
 
   const show = (text: string, ms = 3200) => {
     setLine(text);
@@ -28,12 +31,12 @@ export function SpeechBubble({ host }: { host: HTMLElement | null }) {
     };
   }, []);
 
-  // 闲时随机来一句俏皮话。
+  // 闲时按当前性格随机来一句俏皮话。
   useEffect(() => {
     const schedule = () => {
       window.clearTimeout(idleTimer.current);
       idleTimer.current = window.setTimeout(() => {
-        const l = pickLine("idle");
+        const l = pickLine(personalityRef.current, "idle");
         if (l) show(l, 3600);
         schedule();
       }, 12000 + Math.random() * 8000);

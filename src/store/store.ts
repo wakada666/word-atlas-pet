@@ -2,7 +2,7 @@ import { useSyncExternalStore } from "react";
 import { DATASETS, type DatasetKey } from "../atlas/datasets";
 import type { Accent } from "../atlas/types";
 import { dayKey } from "../lib/day";
-import { createPet, feedPet, sanitizePet, studyPet, tickPet, type FeedKind, type PetState } from "../pet/engine";
+import { createPet, feedPet, sanitizePet, studyPet, tickPet, type FeedKind, type PetState, type Personality } from "../pet/engine";
 import { isSkin, isSkinUnlocked } from "../pet/skins";
 import type { CardState, Grade } from "./srs";
 import { isMastered } from "./srs";
@@ -358,6 +358,13 @@ export const store = {
     emit();
     scheduleSave();
     return true;
+  },
+  /** 切换宠物性格，决定说话对白。 */
+  petPersonality(personality: Personality) {
+    if (personality === state.pet.personality) return;
+    state = { ...state, pet: { ...state.pet, personality } };
+    emit();
+    scheduleSave();
   },
 };
 
