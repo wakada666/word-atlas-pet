@@ -48,8 +48,8 @@ export function PetCompanion() {
       toast(`${pet.name} 升到 Lv.${pet.level} 啦`, "ok");
       play("happy", 2600);
       const line = pickLine(pet.personality, "levelup");
-      // 升级最罕见，优先级最高（4）。
-      if (line) store.say(line, 0, 4);
+      // 升级最罕见，优先级最高（4）；同样延迟 700ms 错开单词读音。
+      if (line) store.say(line, 700, 4);
     }
     levelRef.current = pet.level;
   }, [pet.level, pet.name, pet.personality]);
@@ -58,8 +58,8 @@ export function PetCompanion() {
     if (pet.totalWords > totalRef.current) {
       play("eat", 2400);
       const line = pickLine(pet.personality, "feed");
-      // 喂食次之，优先级 3，高于答对/答错。
-      if (line) store.say(line, 0, 3);
+      // 喂食次之，优先级 3；同样延迟 700ms 错开单词读音。
+      if (line) store.say(line, 700, 3);
     }
     totalRef.current = pet.totalWords;
   }, [pet.totalWords, pet.personality]);
