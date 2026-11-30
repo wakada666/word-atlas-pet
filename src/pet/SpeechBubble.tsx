@@ -33,10 +33,25 @@ export function SpeechBubble({ host, personality }: { host: HTMLElement | null; 
     hideTimer.current = window.setTimeout(() => setLine(null), ms);
   };
 
+  // 闲时定时器：12–20 秒随机来一句。抽成独立函数，供事件说话时重置。
+  const scheduleIdle = useRef<() => void>(() => {});
+  scheduleIdle.current = () => {
+    window.clearTimeout(idleTimer.current);
+    idleTimer.current = window.setTimeout(() => {
+      const l = pickLine(personalityRef.current, "idle");
+      if (l) show(l.text, l.voice, 3600);
+      scheduleIdle.current();
+    }, 12000 + Math.random() * 8000);
+  };
+
   // 加载台词库；订阅答题对错/升级/喂食的说话事件。
   useEffect(() => {
     void loadPetLines();
-    const off = store.onSay((l) => show(l.text, l.voice));
+    const off = store.onSay((l) => {
+      show(l.text, l.voice);
+      // 事件说话（答题/升级/喂食）时重置闲时定时器，避免两句重叠。
+      scheduleIdle.current();
+    });
     return () => {
       off();
       voiceAudio.current?.pause();
@@ -47,15 +62,7 @@ export function SpeechBubble({ host, personality }: { host: HTMLElement | null; 
 
   // 闲时按当前性格随机来一句俏皮话。
   useEffect(() => {
-    const schedule = () => {
-      window.clearTimeout(idleTimer.current);
-      idleTimer.current = window.setTimeout(() => {
-        const l = pickLine(personalityRef.current, "idle");
-        if (l) show(l.text, l.voice, 3600);
-        schedule();
-      }, 12000 + Math.random() * 8000);
-    };
-    schedule();
+    scheduleIdle.current();
     return () => window.clearTimeout(idleTimer.current);
   }, []);
 
