@@ -137,6 +137,93 @@ function persist() {
   }
 }
 
+/* ---------- 账号去重合并 ---------- */
+
+/** 某个 username 名下所有学习记录 key 的前缀。 */
+const userDataPrefix = (username: string) => `word-atlas:u:${username}:`;
+
+/** 粗略衡量某账号的学习进度总量：所有词库的卡片数 + 宠物累计经验。 */
+function progressScore(username: string): number {
+  let cards = 0;
+  let xp = 0;
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (!k || !k.startsWith(userDataPrefix(username))) continue;
+      if (k.endsWith(":pet")) {
+        const pet = JSON.parse(localStorage.getItem(k) ?? "null") as { xp?: unknown } | null;
+        if (typeof pet?.xp === "number" && Number.isFinite(pet.xp)) xp += pet.xp;
+        continue;
+      }
+      // 进度 key：word-atlas:u:{name}:v2:{datasetId}
+      if (k.includes(":v2:")) {
+        const p = JSON.parse(localStorage.getItem(k) ?? "null") as { cards?: unknown } | null;
+        if (p && typeof p.cards === "object" && p.cards) cards += Object.keys(p.cards).length;
+      }
+    }
+  } catch {
+    /* 读不到就按 0 计 */
+  }
+  return cards * 100 + xp;
+}
+
+/** 删除某个 username 名下的全部本地数据（进度 / 宠物 / 设置）。 */
+function removeUserData(username: string) {
+  try {
+    const keys: string[] = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && k.startsWith(userDataPrefix(username))) keys.push(k);
+    }
+    keys.forEach((k) => localStorage.removeItem(k));
+  } catch {
+    /* 忽略 */
+  }
+}
+
+/**
+ * 启动时清理历史遗留的重复账号（典型场景：早期版本未做大小写归一化，
+ * 导致 jingchen 与 Jingchen 被当成两个账号各存了一份数据）。
+ *
+ * 按用户名小写归一化分组；每组保留一个账号，学习记录保留进度更多的那份，
+ * 其余账号及其数据一并删除。
+ */
+function dedupeUsers() {
+  const groups = new Map<string, User[]>();
+  for (const u of users) {
+    const norm = u.username.toLowerCase();
+    const arr = groups.get(norm) ?? [];
+    arr.push(u);
+    groups.set(norm, arr);
+  }
+
+  let changed = false;
+  const removeSet = new Set<string>();
+
+  for (const [norm, group] of groups) {
+    if (group.length <= 1) continue;
+    // 优先保留小写标准名；否则保留进度更多的那份。
+    const scored = group.map((u) => ({ u, score: progressScore(u.username) }));
+    scored.sort((a, b) => {
+      const aCanon = a.u.username === norm ? 1 : 0;
+      const bCanon = b.u.username === norm ? 1 : 0;
+      if (aCanon !== bCanon) return bCanon - aCanon;
+      return b.score - a.score;
+    });
+    const keep = scored[0].u.username;
+    for (const { u } of scored.slice(1)) {
+      if (u.username === keep) continue;
+      removeSet.add(u.username);
+      changed = true;
+    }
+  }
+
+  if (!changed) return;
+  for (const name of removeSet) removeUserData(name);
+  users = users.filter((u) => !removeSet.has(u.username));
+  persist();
+}
+
 /** 首次运行时写入两个默认账号（jingxuan / jingchen，口令 123456）。 */
 export async function initAuth() {
   if (ready) return;
@@ -145,6 +232,7 @@ export async function initAuth() {
     for (const d of DEFAULT_USERS) users.push(await makeUser(d.username, d.nickname, d.password));
     persist();
   }
+  dedupeUsers();
   currentName = readSession();
   if (currentName && !users.some((u) => u.username === currentName)) currentName = null;
   ready = true;
