@@ -142,13 +142,15 @@ function Quiz({ step, session }: { step: Step & { kind: QuizKind }; session: Act
     (value: string, correct: boolean) => {
       if (pending) return;
       const ms = elapsed() * 1000;
-      if (correct) {
+      // 拼写题用过「提示字母」视为答错，触发后面的重考。
+      const effectiveCorrect = correct && !(step.kind === "spell" && hints > 0);
+      if (effectiveCorrect) {
         const el = document.querySelector<HTMLElement>(step.kind === "spell" ? ".slots" : `[data-option="${value}"]`);
         const r = el?.getBoundingClientRect();
         if (r) burst(r.left + r.width / 2, r.top + r.height / 2);
       }
-      if (settings.sfx) void cue(correct ? "correct" : "wrong");
-      answer(atlas, step, correct, gradeFor(step.kind, correct, ms, hints > 0), value);
+      if (settings.sfx) void cue(effectiveCorrect ? "correct" : "wrong");
+      answer(atlas, step, effectiveCorrect, gradeFor(step.kind, effectiveCorrect, ms, hints > 0), value);
       if (entry) void play(atlas.audio(entry, settings.accent), entry.w, settings.accent);
     },
     [pending, elapsed, settings, atlas, step, hints, entry],
