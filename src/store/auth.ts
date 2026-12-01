@@ -182,13 +182,27 @@ function removeUserData(username: string) {
 }
 
 /**
- * 启动时清理历史遗留的重复账号（典型场景：早期版本未做大小写归一化，
- * 导致 jingchen 与 Jingchen 被当成两个账号各存了一份数据）。
+ * 启动时清理历史遗留的重复账号。两类重复：
+ * 1. 大小写变体（早期未做归一化）：jingchen 与 Jingchen 各存一份数据；
+ * 2. 完全同名的重复条目（列表里出现两个一模一样的 jingchen）。
  *
- * 按用户名小写归一化分组；每组保留一个账号，学习记录保留进度更多的那份，
- * 其余账号及其数据一并删除。
+ * 按用户名小写归一化分组；每组保留一个条目（优先小写标准名，其次进度更多），
+ * 其余条目删除。只有「大小写变体」才会清掉多余的那份本地数据；完全同名的条目
+ * 共享同一份数据，只删列表里的重复项即可。
  */
 function dedupeUsers() {
+  // 先处理完全同名的重复条目：同名只保留一个（进度数据本就共享一份）。
+  // 保留 createdAt 更晚的那个（更可能是最近在用的账号）。
+  const byName = new Map<string, User>();
+  for (const u of users) {
+    const existing = byName.get(u.username);
+    if (!existing || u.createdAt > existing.createdAt) byName.set(u.username, u);
+  }
+  const unique = [...byName.values()];
+  let changed = unique.length !== users.length;
+  users = unique;
+
+  // 再处理大小写变体：按小写归一化分组，每组保留进度更多的那份。
   const groups = new Map<string, User[]>();
   for (const u of users) {
     const norm = u.username.toLowerCase();
@@ -197,12 +211,10 @@ function dedupeUsers() {
     groups.set(norm, arr);
   }
 
-  let changed = false;
-  const removeSet = new Set<string>();
+  const removeNames = new Set<string>();
 
   for (const [norm, group] of groups) {
     if (group.length <= 1) continue;
-    // 优先保留小写标准名；否则保留进度更多的那份。
     const scored = group.map((u) => ({ u, score: progressScore(u.username) }));
     scored.sort((a, b) => {
       const aCanon = a.u.username === norm ? 1 : 0;
@@ -210,17 +222,15 @@ function dedupeUsers() {
       if (aCanon !== bCanon) return bCanon - aCanon;
       return b.score - a.score;
     });
-    const keep = scored[0].u.username;
     for (const { u } of scored.slice(1)) {
-      if (u.username === keep) continue;
-      removeSet.add(u.username);
+      removeNames.add(u.username);
       changed = true;
     }
   }
 
   if (!changed) return;
-  for (const name of removeSet) removeUserData(name);
-  users = users.filter((u) => !removeSet.has(u.username));
+  for (const name of removeNames) removeUserData(name);
+  users = users.filter((u) => !removeNames.has(u.username));
   persist();
 }
 
