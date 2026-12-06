@@ -75,6 +75,8 @@ export interface Settings {
   splash: boolean;
   /** 宠物对白语音开关（气泡文字不受影响）。 */
   petVoice: boolean;
+  /** 专项训练：只做「补全句子」题型，并以拼写单词的方式作答。 */
+  drill: boolean;
 }
 
 export const defaultSettings: Settings = {
@@ -92,6 +94,7 @@ export const defaultSettings: Settings = {
   ambienceVolume: 0.45,
   splash: true,
   petVoice: true,
+  drill: false,
 };
 
 export const emptyProgress = (datasetId: string): Progress => ({
@@ -206,6 +209,7 @@ export function sanitizeSettings(v: unknown): Settings {
   if (num(v.ambienceVolume, 0, 1)) s.ambienceVolume = v.ambienceVolume as number;
   if (typeof v.splash === "boolean") s.splash = v.splash;
   if (typeof v.petVoice === "boolean") s.petVoice = v.petVoice;
+  if (typeof v.drill === "boolean") s.drill = v.drill;
   return s;
 }
 

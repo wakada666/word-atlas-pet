@@ -7,7 +7,7 @@ import { burst } from "../lib/burst";
 import { cue } from "../lib/sound";
 import { go } from "../lib/router";
 import { gap, normalize } from "../lib/text";
-import { answer, advance, buildSession, gradeFor, sessionStats } from "../store/session";
+import { answer, advance, buildSession, gradeFor, isSpellLike, sessionStats } from "../store/session";
 import { Rating } from "../store/srs";
 import { autoBackup, store, useStore, type ActiveSession, type QuizKind, type Step } from "../store/store";
 import { EntryView, Highlight } from "../ui/EntryView";
@@ -137,23 +137,24 @@ function Quiz({ step, session }: { step: Step & { kind: QuizKind }; session: Act
   const elapsed = useStepTimer();
   const [hints, setHints] = useState(0);
   const options = useMemo(() => (step.options ?? []).map((id) => atlas.byId.get(id)!).filter(Boolean), [atlas, step.options]);
+  const spellLike = isSpellLike(step.kind, settings.drill);
 
   const submit = useCallback(
     (value: string, correct: boolean) => {
       if (pending) return;
       const ms = elapsed() * 1000;
-      // 拼写题用过「提示字母」视为答错，触发后面的重考。
-      const effectiveCorrect = correct && !(step.kind === "spell" && hints > 0);
+      // 拼写题（含专项训练的补全句子）用过「提示字母」视为答错，触发后面的重考。
+      const effectiveCorrect = correct && !(spellLike && hints > 0);
       if (effectiveCorrect) {
-        const el = document.querySelector<HTMLElement>(step.kind === "spell" ? ".slots" : `[data-option="${value}"]`);
+        const el = document.querySelector<HTMLElement>(spellLike ? ".slots" : `[data-option="${value}"]`);
         const r = el?.getBoundingClientRect();
         if (r) burst(r.left + r.width / 2, r.top + r.height / 2);
       }
       if (settings.sfx) void cue(effectiveCorrect ? "correct" : "wrong");
-      answer(atlas, step, effectiveCorrect, gradeFor(step.kind, effectiveCorrect, ms, hints > 0), value);
+      answer(atlas, step, effectiveCorrect, gradeFor(spellLike ? "spell" : step.kind, effectiveCorrect, ms, hints > 0), value);
       if (entry) void play(atlas.audio(entry, settings.accent), entry.w, settings.accent);
     },
-    [pending, elapsed, settings, atlas, step, hints, entry],
+    [pending, elapsed, settings, atlas, step, hints, entry, spellLike],
   );
 
   const next = useCallback(() => {
@@ -169,7 +170,7 @@ function Quiz({ step, session }: { step: Step & { kind: QuizKind }; session: Act
   if (pending) {
     keys.Enter = next;
     keys[" "] = next;
-  } else if (step.kind !== "spell") {
+  } else if (!spellLike) {
     options.forEach((o, i) => (keys[String(i + 1)] = () => submit(o.id, o.id === ref.id)));
   }
   useKeys(keys);
@@ -224,7 +225,7 @@ function Quiz({ step, session }: { step: Step & { kind: QuizKind }; session: Act
         {step.kind === "spell" && <SpellPrompt entry={entry} refw={ref} hints={hints} />}
       </section>
 
-      {step.kind === "spell" ? (
+      {spellLike ? (
         <SpellInput entry={entry} pending={pending} hints={hints} onHint={() => setHints((h) => Math.min(entry.w.length - 1, h + 1))} onSubmit={(v) => submit(v, normalize(v) === normalize(entry.w))} />
       ) : (
         <ul className={`options ${step.kind === "meaning" ? "options-zh" : "options-en"}`}>

@@ -7,6 +7,9 @@ import { loadPetLines, pickLine, type LineCategory } from "./lines";
 /** 低优先级台词的最短展示时长：期间只允许更高优先级的新台词顶替。 */
 const MIN_SHOW_MS = 2000;
 
+/** 所有事件类发言（升级/喂食/答题对错）的统一冷却：30 秒内不再重复出声。 */
+const EVENT_COOLDOWN_MS = 30000;
+
 /** 宠物身边的气泡：显示一句台词，几秒后淡出；有预合成语音就同步朗读。 */
 export function SpeechBubble({ host, personality }: { host: HTMLElement | null; personality: Personality }) {
   const [line, setLine] = useState<string | null>(null);
@@ -17,6 +20,8 @@ export function SpeechBubble({ host, personality }: { host: HTMLElement | null; 
   const personalityRef = useRef(personality);
   // 当前展示句的优先级与展示起始时间，用于判断新句能否顶替。
   const current = useRef<{ priority: number; at: number }>({ priority: -1, at: 0 });
+  // 上次事件类发言（升级/喂食/答题对错）的时间戳，用于统一 30 秒冷却。
+  const lastEventSay = useRef(0);
   hostRef.current = host;
   personalityRef.current = personality;
 
@@ -48,6 +53,12 @@ export function SpeechBubble({ host, personality }: { host: HTMLElement | null; 
   /** 接收一条说话：低优先级在保护期内让位给更高优先级的已有台词。 */
   const accept = (l: SayLine) => {
     const now = performance.now();
+    // 事件类发言（升级/喂食/答题对错，priority >= 2）统一 30 秒冷却；
+    // 冷却期内一律不发，冷却过后仍按原优先级竞争展示。闲时台词(0)不受冷却限制。
+    if (l.priority >= 2) {
+      if (now - lastEventSay.current < EVENT_COOLDOWN_MS) return;
+      lastEventSay.current = now;
+    }
     const cur = current.current;
     const inProtection = cur.priority >= 0 && now - cur.at < MIN_SHOW_MS;
     if (inProtection && l.priority <= cur.priority) return; // 不打断已有高优先级台词

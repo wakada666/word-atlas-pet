@@ -38,7 +38,14 @@ export function todayPlan(atlas: Atlas, p: Progress, s: Settings) {
   return { due, fresh, minutes: Math.max(1, Math.round(due.length * 0.25 + fresh.length * 0.9)) };
 }
 
+/** 该题型是否以「拼写单词」的方式作答：拼写题，或专项训练下的补全句子。 */
+export function isSpellLike(kind: QuizKind, drill: boolean): boolean {
+  return kind === "spell" || (drill && kind === "picture");
+}
+
 function quizKind(ref: WordRef, p: Progress, s: Settings, salt: number): QuizKind {
+  // 专项训练：所有题目统一为「补全句子」，作答方式在 UI 层切换为拼写输入。
+  if (s.drill) return "picture";
   const c = p.cards[ref.id];
   const hasImg = !!(ref.media & MEDIA.img);
   const roll = hashSeed(ref.id + salt) % 100;
@@ -93,7 +100,9 @@ export function buildSession(atlas: Atlas, p: Progress, s: Settings, opts?: { id
   const quiz = (id: string, salt: number): Extract<Step, { kind: QuizKind }> => {
     const ref = atlas.byId.get(id)!;
     const kind = quizKind(ref, p, s, seed + salt);
-    return { id, kind, options: kind === "spell" ? undefined : distractors(atlas, ref, kind, seed + salt) };
+    // 专项训练下补全句子用拼写作答，无需选项；spell 本来也没有选项。
+    const needsOptions = kind !== "spell" && !s.drill;
+    return { id, kind, options: needsOptions ? distractors(atlas, ref, kind, seed + salt) : undefined };
   };
   // Reviews first while attention is fresh, then new words in small groups:
   // meet five, recall those five in a different order, and finish with a spelling test.
@@ -102,7 +111,7 @@ export function buildSession(atlas: Atlas, p: Progress, s: Settings, opts?: { id
     const group = newIds.slice(g, g + 5);
     group.forEach((id) => steps.push({ id, kind: "intro" }));
     shuffle(group, seed + g).forEach((id, i) => steps.push(quiz(id, 1000 + g + i)));
-    shuffle(group, seed + g + 99).forEach((id) => steps.push({ id, kind: "spell", test: true }));
+    shuffle(group, seed + g + 99).forEach((id) => steps.push({ id, kind: s.drill ? "picture" : "spell", test: true }));
   }
   return { v: SESSION_VERSION, id: `s${seed}`, started: seed, steps, index: 0, graded: {}, newIds, reviewIds };
 }
@@ -129,10 +138,11 @@ export function answer(atlas: Atlas, step: Step & { kind: QuizKind }, correct: b
     if (line) store.say(line, 700, 2);
   }
   const first = !(step.id in active.graded) && !step.retry;
-  // 学习/复习只累计经验；只有成功拼写（spell）才真正喂食，其余题型答对不算。
+  // 学习/复习只累计经验；只有成功拼写（含专项训练的补全句子）才真正喂食，其余题型答对不算。
+  const spellLike = isSpellLike(step.kind, settings.drill);
   const isTest = !step.retry && step.test === true;
   const fedBefore = active.tested ?? {};
-  const shouldFeed = isTest && step.kind === "spell" && correct && !(step.id in fedBefore);
+  const shouldFeed = isTest && spellLike && correct && !(step.id in fedBefore);
   const feedKind = active.newIds.includes(step.id) ? "new" : "review";
   if (first) store.petStudy(feedKind);
   if (shouldFeed) store.petFeed(feedKind);
@@ -162,9 +172,9 @@ export function answer(atlas: Atlas, step: Step & { kind: QuizKind }, correct: b
         id: step.id,
         kind: step.kind,
         retry: true,
-        options: step.kind === "spell" ? undefined : distractors(atlas, ref, step.kind, Date.now()),
+        options: spellLike ? undefined : distractors(atlas, ref, step.kind, Date.now()),
       });
-      const need = !correct ? (step.kind === "spell" ? 2 : 1) : remaining - 1;
+      const need = !correct ? (spellLike ? 2 : 1) : remaining - 1;
       next = { ...next, session: { ...next.session!, steps, reinforce: { ...sess.reinforce, [step.id]: need } } };
     } else if (remaining === 1) {
       const reinforce = { ...sess.reinforce };

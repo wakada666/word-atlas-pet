@@ -1,7 +1,7 @@
-import { Download, RotateCcw, Upload } from "lucide-react";
+import { ChevronDown, Download, RotateCcw, Upload } from "lucide-react";
 import { useMemo, useRef, useState } from "react";
 import { useAtlas } from "../atlas/context";
-import { DATASETS } from "../atlas/datasets";
+import { DATASETS, type DatasetKey } from "../atlas/datasets";
 import { signOut, useAuth } from "../store/auth";
 import { isMastered } from "../store/srs";
 import { activeUsername, dayKey, exportBackup, flush, importBackup, progressSummary, resetProgress, store, useStore, type Settings } from "../store/store";
@@ -17,6 +17,7 @@ export function Me({ privateAvailable }: { privateAvailable: boolean }) {
   const file = useRef<HTMLInputElement>(null);
   const { current, users } = useAuth();
   const [editing, setEditing] = useState<"none" | "nickname" | "password" | "create">("none");
+  const [datasetsOpen, setDatasetsOpen] = useState(false);
 
   const stats = useMemo(() => {
     const cards = Object.values(progress.cards);
@@ -135,37 +136,57 @@ export function Me({ privateAvailable }: { privateAvailable: boolean }) {
         <section className="panel">
           <h3 className="eyebrow">词库</h3>
           <p className="muted">进度按「用户 + 词库」分别保存：换词库会从头开始，但原来的进度不会丢，换回来就能看到。</p>
-          <div className="dataset-list">
-            {DATASETS.map((d) => {
-              const on = settings.dataset === d.key;
-              const sum = on ? { seen: stats.learned, mastered: stats.mastered } : progressSummary(activeUsername(), d.id);
+          {(() => {
+            const renderItem = (key: DatasetKey, label: string, hint: string, id?: string) => {
+              const on = settings.dataset === key;
+              const sum = id ? (on ? { seen: stats.learned, mastered: stats.mastered } : progressSummary(activeUsername(), id)) : null;
+              const count = id ? atlas.count.toLocaleString() : "";
               return (
-                <button key={d.key} className={`dataset-item ${on ? "is-on" : ""}`} onClick={() => set({ dataset: d.key })} aria-pressed={on}>
+                <button key={key} className={`dataset-item ${on ? "is-on" : ""}`} onClick={() => set({ dataset: key })} aria-pressed={on}>
                   <span>
-                    <b>{d.label}</b>
-                    <small>{d.hint}</small>
-                    <small className="dataset-progress">
-                      {sum && sum.seen > 0 ? `已学 ${sum.seen} 词 · 长期记住 ${sum.mastered}` : "还没有学习记录"}
-                    </small>
+                    <b>{label}</b>
+                    <small>{hint}</small>
+                    {id && (
+                      <small className="dataset-progress">
+                        {sum && sum.seen > 0 ? `已学 ${sum.seen} 词 · 长期记住 ${sum.mastered}` : "还没有学习记录"}
+                      </small>
+                    )}
                   </span>
-                  <em>{on ? `当前 · ${atlas.count.toLocaleString()} 词` : "切换"}</em>
+                  <em>{on ? `当前 · ${count} 词` : "切换"}</em>
                 </button>
               );
-            })}
-            {privateAvailable && (
-              <button
-                className={`dataset-item ${settings.dataset === "private" ? "is-on" : ""}`}
-                onClick={() => set({ dataset: "private" })}
-                aria-pressed={settings.dataset === "private"}
-              >
-                <span>
-                  <b>私人 8000</b>
-                  <small>仅本机开发服务器可用</small>
-                </span>
-                <em>{settings.dataset === "private" ? `当前 · ${atlas.count.toLocaleString()} 词` : "切换"}</em>
-              </button>
-            )}
-          </div>
+            };
+            const currentKey = settings.dataset;
+            const currentOpt = DATASETS.find((d) => d.key === currentKey);
+            const showCurrent = currentOpt ? renderItem(currentOpt.key, currentOpt.label, currentOpt.hint, currentOpt.id) : null;
+            const privateItem = privateAvailable
+              ? renderItem("private", "私人 8000", "仅本机开发服务器可用")
+              : null;
+            return (
+              <div className={`dataset-box ${datasetsOpen ? "is-open" : ""}`}>
+                <div className="dataset-list">
+                  {datasetsOpen ? (
+                    <>
+                      {DATASETS.map((d) => renderItem(d.key, d.label, d.hint, d.id))}
+                      {privateItem}
+                    </>
+                  ) : (
+                    <>
+                      {showCurrent ?? privateItem}
+                    </>
+                  )}
+                </div>
+                <button
+                  className="dataset-toggle"
+                  onClick={() => setDatasetsOpen((v) => !v)}
+                  aria-expanded={datasetsOpen}
+                >
+                  <ChevronDown size={16} className={datasetsOpen ? "is-open" : ""} />
+                  {datasetsOpen ? "收起词库列表" : "展开全部词库"}
+                </button>
+              </div>
+            );
+          })()}
         </section>
 
         <section className="panel">
@@ -245,6 +266,7 @@ export function Me({ privateAvailable }: { privateAvailable: boolean }) {
           <Toggle label="界面音效" on={settings.sfx} set={(v) => set({ sfx: v })} />
           <Toggle label="开屏动画（每天一次）" on={settings.splash} set={(v) => set({ splash: v })} />
           <Toggle label="复习时加入拼写题" on={settings.spell} set={(v) => set({ spell: v })} />
+          <Toggle label="开启专项训练" on={settings.drill} set={(v) => set({ drill: v })} />
         </section>
 
         <section className="panel">

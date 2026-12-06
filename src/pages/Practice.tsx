@@ -1,4 +1,4 @@
-import { Headphones, Keyboard, RotateCcw, Type } from "lucide-react";
+import { Headphones, Keyboard, RotateCcw, Type, Volume2 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { prefetch, useAtlas } from "../atlas/context";
 import type { Entry } from "../atlas/types";
@@ -211,13 +211,13 @@ function TypingRound({ mode, entries, onExit, onAgain }: { mode: Mode; entries: 
         )}
         {mode !== "word" && (
           <p className="typing-zh">
-            {mode === "dictation" && (
-              <button className="link" onClick={() => play(atlas.audio(e, "ex"), e.ex[0].en, settings.accent)}>
-                再听一遍
-              </button>
-            )}
             {e.ex[0].zh}
           </p>
+        )}
+        {mode === "dictation" && (
+          <button className="btn btn-glass replay-btn" onClick={() => play(atlas.audio(e, "ex"), e.ex[0].en, settings.accent)}>
+            <Volume2 size={18} /> 再听一遍
+          </button>
         )}
         <p className={`typing-text ${mode === "word" ? "is-word" : ""} ${mode === "dictation" ? "is-hidden" : ""}`} lang="en" aria-hidden="true">
           {chars.map((ch, k) => {

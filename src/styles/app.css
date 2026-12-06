@@ -2970,6 +2970,17 @@ code {
 .typing-help {
   font-size: 13px;
 }
+.replay-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 6px auto 0;
+  padding: 10px 18px;
+  font-size: 15px;
+  font-weight: 600;
+  position: relative;
+  z-index: 2;
+}
 .typing-done {
   max-width: 560px;
   margin: 40px auto;
@@ -3022,6 +3033,37 @@ code {
   display: grid;
   gap: 8px;
   margin-top: 14px;
+}
+.dataset-box.is-open .dataset-list {
+  max-height: 320px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-right: 4px;
+  scrollbar-width: thin;
+}
+.dataset-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 12px;
+  padding: 6px 12px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--paper-2);
+  font-size: 12.5px;
+  color: var(--ink-2);
+  cursor: pointer;
+  transition: border-color 0.2s var(--ease), color 0.2s var(--ease);
+}
+.dataset-toggle:hover {
+  border-color: var(--terra);
+  color: var(--terra);
+}
+.dataset-toggle svg {
+  transition: transform 0.2s var(--ease);
+}
+.dataset-toggle svg.is-open {
+  transform: rotate(180deg);
 }
 .dataset-item {
   display: flex;
