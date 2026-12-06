@@ -10,7 +10,7 @@ export interface PetSkin {
   manifest: string;
   /** atlas 专用的整张图路径 */
   sheet?: string;
-  /** 仅本地存在、已被 .gitignore 排除的第三方宠物 */
+  /** 第三方图集宠物（素材随仓库分发，加载失败时回退到默认形象） */
   local?: boolean;
   /** 需要的等级；不填表示基础形象，随时可用 */
   unlockLevel?: number;

@@ -165,7 +165,7 @@ export function useSpritePetWidget({
       } catch (error) {
         if (!controller.signal.aborted) {
           console.error("宠物图集加载失败", error);
-          // 本地宠物包不在仓库里，换机器/清理目录后自动回到默认宠物。
+          // 皮肤图集加载失败（素材缺失或损坏）时，自动回到默认宠物。
           if (skinById(skin).local) store.petSkin(DEFAULT_SKIN);
         }
       }
